@@ -1,0 +1,130 @@
+async page => {
+  const checks = [], errors = [];
+  const check = (value, label) => { if (!value) throw Error(label); checks.push(label); };
+  page.on('pageerror', error => errors.push(error.message));
+  const control = async data => (await page.request.post('http://127.0.0.1:43186/control', {data})).json();
+  const tool = async (name, args = {}) => {
+    const result = await (await page.request.post('http://127.0.0.1:43186/tool', {data:{name, arguments:args}})).json();
+    if (result.isError) throw Error(JSON.stringify(result));
+    return result.structuredContent;
+  };
+  await page.setViewportSize({width:1440, height:1000});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const setup = await control({release_setup:true});
+  await page.goto('http://127.0.0.1:43186/');
+  const f = page.frames().find(frame => frame.url().includes('/app'));
+  const draft = f.locator(`[data-thread="${setup.idea}"]`);
+  const edit = () => draft.getByRole('button',{name:'Edit Card Text',exact:true});
+  const input = () => draft.getByRole('textbox',{name:'Card Text',exact:true});
+  const stored = async () => (await tool('read_board',{board_id:'default'})).cards.find(card => card.thread_id === setup.idea)?.idea;
+  const settle = () => f.waitForFunction(() => document.querySelectorAll('.card-change-layer').length === 0 && document.getAnimations().every(a => a instanceof CSSAnimation || !a.effect?.target?.closest('.chat-card')));
+  try {
+    await edit().waitFor();
+    await edit().click();
+    await input().fill('Save when I click a different card.');
+    await f.locator('[data-thread="fixture-a"] .card-title-text').click();
+    await edit().waitFor();
+    check((await stored()).text === 'Save when I click a different card.', 'A click on another card saves and closes the editor.');
+    check(await f.locator('[data-thread="fixture-a"]').getAttribute('aria-current') === 'true', 'The click also selects the other card.');
+    await edit().click();
+    await input().fill('Save when I click empty column space.');
+    await f.locator('[data-column="closed"] .column-content').click({position:{x:100,y:300}});
+    await edit().waitFor();
+    check((await stored()).text === 'Save when I click empty column space.', 'A click on empty space saves and closes the editor.');
+    await edit().click();
+    await control({hold_idea_response:true});
+    await input().fill('Wait for the first save.');
+    await page.waitForFunction(async () => (await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inspect:true})}).then(r => r.json())).waiting_response);
+    await input().fill('Keep the latest edit after focus leaves.');
+    await f.locator('[data-column="closed"] .column-content').click({position:{x:100,y:300}});
+    check(await input().count() === 1, 'Focus loss waits for the active save.');
+    await control({release_response:true});
+    await edit().waitFor();
+    check((await stored()).text === 'Keep the latest edit after focus leaves.', 'Focus loss saves a later edit after the active save.');
+    await edit().click();
+    await input().fill('Save with keyboard focus.');
+    await input().press('Tab');
+    await edit().waitFor();
+    check((await stored()).text === 'Save with keyboard focus.', 'Keyboard focus outside the card saves the text.');
+    await edit().click();
+    await input().fill('Build the desktop tool. '+Array(16).fill('Keep the complete plan visible until the chat context is available.').join(' '));
+    await input().press('Enter');
+    await edit().waitFor();
+    const plan = (await stored()).text;
+    await f.evaluate(id => {
+      window.cardFrames = [];
+      window.captureCards = true;
+      const sample = () => {
+        const card = document.querySelector('[data-thread="fixture-idea-chat"]') || document.querySelector(`[data-thread="${id}"]`);
+        if (card) {
+          const box = card.getBoundingClientRect();
+          const body = card.querySelector('[data-card-part="body"]');
+          const layers = [...card.querySelectorAll('.card-change-layer')];
+          const next = card.nextElementSibling?.getBoundingClientRect();
+          window.cardFrames.push({time:performance.now(),stage:card.dataset.cardStage,height:box.height,top:box.top,bottom:box.bottom,nextTop:next?.top,text:body?.textContent,opacity:body ? Number(getComputedStyle(body).opacity) : 0,old:layers.filter(layer => layer.classList.contains('idea-text') || layer.classList.contains('card-result')).map(layer => ({text:layer.textContent,opacity:Number(getComputedStyle(layer).opacity)})),visibleText:card.innerText});
+        }
+        if (window.captureCards) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    },setup.idea);
+    await control({delay_next_move:2});
+    await draft.locator('.idea-text').dragTo(f.locator('[data-column="in_progress"] .column-content'),{sourcePosition:{x:30,y:20},targetPosition:{x:100,y:30}});
+    await f.waitForFunction(id => document.querySelector(`[data-thread="${id}"]`)?.closest('[data-column]')?.dataset.column === 'in_progress',setup.idea);
+    check((await draft.locator('.idea-text').textContent()) === plan, 'The dropped card keeps the complete plan during admission.');
+    check(await draft.getByRole('button',{name:'Check Start',exact:true}).count() === 0, 'Admission adds no recovery text during a normal start.');
+    const chat = f.locator('[data-thread="fixture-idea-chat"]');
+    await chat.waitFor();
+    await settle();
+    check(await chat.locator('.card-result').textContent() === plan, 'The first chat state shows its initial request before any summary.');
+    check(await chat.locator('.card-title').count() === 0, 'The temporary New Chat title stays hidden.');
+    check((await control({inspect:true})).accepted === 1, 'The draft is admitted once.');
+    await page.screenshot({path:'.agent-work/card-state-transitions/context-light.png'});
+    // Put a neighbor after the new chat to measure flow during height changes.
+    await tool('move_card',{board_id:'default',thread_id:'fixture-b',column_id:'in_progress'});
+    await f.waitForFunction(() => document.querySelector('[data-thread="fixture-b"]')?.closest('[data-column]')?.dataset.column === 'in_progress');
+    await settle();
+    await control({chat_content:true,id:'fixture-idea-chat',title:'Desktop Tool',requests:[plan],summary:{context:'Цель чата не указана',last_run:'No completed run.',source_turn_id:null}});
+    await f.waitForFunction(() => document.querySelector('[data-thread="fixture-idea-chat"] .card-title-text')?.textContent === 'Desktop Tool');
+    await settle();
+    check(await chat.locator('.card-result').textContent() === plan, 'An old summary without source data cannot replace the plan.');
+    check(!(await chat.textContent()).includes('Цель чата не указана'), 'A missing-goal notice stays out of the card and its purpose tooltip.');
+    const context = 'Build a desktop tool from the saved plan.';
+    await control({chat_content:true,id:'fixture-idea-chat',title:'Desktop Tool',requests:[plan],summary:{context,last_run:'',source_turn_id:null,source_has_context:true}});
+    await f.waitForFunction(value => document.querySelector('[data-thread="fixture-idea-chat"] .card-result')?.textContent === value,context);
+    await settle();
+    check(await chat.locator('.card-title-text').textContent() === 'Desktop Tool', 'The confirmed chat title replaces the hidden temporary title.');
+    const result = 'The desktop tool is complete. '+Array(9).fill('The stored task and its result remain visible.').join(' ');
+    await control({chat_content:true,id:'fixture-idea-chat',title:'Desktop Tool',requests:[plan],summary:{context,last_run:result,source_turn_id:'first'}});
+    await f.waitForFunction(value => document.querySelector('[data-thread="fixture-idea-chat"] .card-result')?.textContent === value,result);
+    await settle();
+    check(await chat.locator('.card-result').textContent() === result, 'A completed-turn summary replaces the context in the same body field.');
+    await f.evaluate(() => { window.captureCards = false; });
+    const frames = await f.evaluate(() => window.cardFrames);
+    check(frames.every(frame => !/No result yet|No context yet|Ready to start|Start unconfirmed|New Chat|Цель чата не указана/.test(frame.visibleText)), 'Every rendered frame excludes temporary status text.');
+    check(frames.every(frame => frame.opacity > 0.08 || frame.old.some(old => old.opacity > 0.08)), 'Every rendered frame keeps the plan, context, or summary visible.');
+    const heights = [...new Set(frames.filter(frame => frame.stage === 'summary').map(frame => Math.round(frame.height)))];
+    check(heights.length >= 8, 'Summary changes render multiple intermediate card heights.');
+    const neighborFrames = frames.filter(frame => frame.nextTop !== undefined && frame.stage === 'summary');
+    const gaps = neighborFrames.map(frame => frame.nextTop - frame.bottom);
+    check(gaps.length > 8 && Math.max(...gaps)-Math.min(...gaps) < 2, 'The next card follows the changing height without a second movement.');
+    check(neighborFrames.every(frame => frame.nextTop >= frame.bottom - 1), 'Cards do not overlap during the content change.');
+    await page.screenshot({path:'.agent-work/card-state-transitions/summary-light.png'});
+    await page.getByRole('button',{name:'Light / Dark',exact:true}).click();
+    await f.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.screenshot({path:'.agent-work/card-state-transitions/summary-dark.png'});
+    await page.getByRole('button',{name:'Light / Dark',exact:true}).click();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await control({chat_content:true,id:'fixture-idea-chat',title:'Desktop Tool',requests:[plan],summary:{context,last_run:'A short complete result.',source_turn_id:'second'}});
+    await f.waitForFunction(() => document.querySelector('[data-thread="fixture-idea-chat"] .card-result')?.textContent === 'A short complete result.');
+    check(await chat.locator('.card-change-layer').count() === 0, 'Reduced motion changes content without transition layers.');
+    check(await page.evaluate(() => fixture.links.length === 0), 'The board stays open during conversion.');
+    check(errors.length === 0, 'The browser reports no application errors.');
+    return {checks,errors,frames};
+  } catch (error) {
+    throw new Error(`${error.message}; last check: ${checks.at(-1)}; state: ${await f.locator('.chat-card').evaluateAll(cards => cards.map(card => ({id:card.dataset.thread, stage:card.dataset.cardStage, column:card.closest('[data-column]').dataset.column})))}`);
+  } finally {
+    await control({release_response:true});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await f.evaluate(() => { window.captureCards = false; });
+  }
+}

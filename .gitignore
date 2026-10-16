@@ -1,0 +1,8 @@
+/.agent-work/
+/.playwright-cli/
+/.venv/
+/web/node_modules/
+__pycache__/
+*.pyc
+*.sqlite3*
+.DS_Store

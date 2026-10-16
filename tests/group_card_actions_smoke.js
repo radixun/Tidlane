@@ -1,0 +1,98 @@
+async page => {
+  const checks = [];
+  const check = (value, label) => { if (!value) throw Error(label); checks.push(label); };
+  const tool = async (name, args = {}) => {
+    const result = await (await page.request.post('http://127.0.0.1:43186/tool', {data:{name, arguments:{board_id:'default', ...args}}})).json();
+    if (result.isError) throw Error(JSON.stringify(result));
+    return result.structuredContent;
+  };
+  let f;
+  const card = id => f.locator(`[data-thread="${id}"]`);
+  const selected = () => f.locator('.card-selected').evaluateAll(es => es.map(e => e.dataset.thread));
+  const reload = async () => {
+    await page.reload(); f = page.frames().find(frame => frame.url().includes('/app'));
+    await card('fixture-a').waitFor();
+    const hide = f.getByRole('button', {name:'Hide Input', exact:true});
+    if (await hide.isVisible()) await hide.click();
+  };
+  const select = async (first, last) => {
+    const a = await card(first).boundingBox(), b = await card(last).boundingBox();
+    await page.mouse.move(a.x-4,a.y-4); await page.mouse.down();
+    await page.mouse.move(b.x+b.width-2,b.y+b.height-2,{steps:12}); await page.mouse.up();
+  };
+  const drag = async (id, target) => {
+    await f.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity));
+    const source = await card(id).locator('.idea-text,.card-title-text').boundingBox(), dest = await target.boundingBox();
+    await page.mouse.move(source.x+25,source.y+10); await page.mouse.down();
+    await page.mouse.move(source.x+40,source.y+10,{steps:4});
+    await page.mouse.move(dest.x+25,dest.y+10,{steps:14}); await page.mouse.up();
+  };
+  let board = await tool('read_board');
+  await tool('move_cards', {thread_ids:board.cards.map(c => c.thread_id), column_id:'closed'});
+  await tool('move_card', {thread_id:'fixture-a', column_id:'not_started'});
+  await tool('move_card', {thread_id:'fixture-c', column_id:'completed'});
+  await reload(); await select('fixture-a','fixture-c');
+  check((await selected()).length === 2, 'The rectangle selects cards in two columns.');
+  await drag('fixture-a', card('fixture-c').locator('.card-title-text'));
+  await f.waitForFunction(() => ['fixture-a','fixture-c'].every(id => document.querySelector(`[data-column="completed"] [data-thread="${id}"]`)));
+  check((await selected()).length === 2, 'A drop on a selected card in another column moves the group.');
+  const calls = await page.evaluate(() => fixture.calls.filter(c => c.name === 'move_cards'));
+  check(calls.at(-1).arguments.before_id === null, 'The selected destination card is not an order anchor.');
+  check(calls.at(-1).arguments.thread_ids.join(',') === 'fixture-a,fixture-c', 'The group keeps its displayed order.');
+
+  await tool('set_card_color', {thread_id:'fixture-a', color:12});
+  await tool('set_card_color', {thread_id:'fixture-c', color:3});
+  await reload(); await select('fixture-a','fixture-c');
+  await card('fixture-a').getByRole('button', {name:/Card Options/}).click();
+  check(await f.getByText('Apply color to 2 selected cards.', {exact:true}).isVisible(), 'Card Settings identifies the selected group.');
+  check(await f.locator('.swatch[aria-pressed="true"]').count() === 0, 'Mixed colors have no shared color mark.');
+  await f.locator('.swatch[data-color="12"]').click();
+  await f.locator('.swatch[data-color="12"][aria-pressed="true"]').waitFor();
+  board = await tool('read_board');
+  check(['fixture-a','fixture-c'].every(id => board.cards.find(c => c.thread_id === id).color === 12), 'A color already on one card applies to the whole group.');
+  check(board.cards.find(c => c.thread_id === 'fixture-d').color !== 12, 'Color saving keeps unselected cards.');
+  check(await f.getByRole('dialog').isVisible() && (await selected()).length === 2, 'Color saving keeps the settings window and selection.');
+  await page.request.post('http://127.0.0.1:43186/control', {data:{fail_next:true}});
+  await f.locator('.swatch[data-color="3"]').click();
+  await f.locator('.dialog-error').waitFor();
+  check(await f.locator('.swatch[data-color="12"][aria-pressed="true"]').count() === 1, 'A rejected color keeps the previous shared color.');
+  board = await tool('read_board');
+  check(['fixture-a','fixture-c'].every(id => board.cards.find(c => c.thread_id === id).color === 12), 'A rejected group color keeps every saved color.');
+  await f.locator('.swatch[data-color="3"]').click();
+  await f.locator('.swatch[data-color="3"][aria-pressed="true"]').waitFor();
+  check(await f.locator('.dialog-error').count() === 0, 'A successful retry clears the error.');
+  await page.keyboard.press('Escape');
+
+  const created = await tool('create_idea', {column_id:'not_started', text:'Keep the draft text.'});
+  const idea = created.created_idea_id;
+  await tool('move_card', {thread_id:idea, column_id:'completed'});
+  await reload(); await select('fixture-a',idea);
+  check((await selected()).length === 3, 'The rectangle selects a group of chats and a draft.');
+  await card(idea).getByRole('button', {name:/Card Options/}).click();
+  await f.locator('.swatch[data-color="12"]').click();
+  await f.locator('.swatch[data-color="12"][aria-pressed="true"]').waitFor();
+  board = await tool('read_board');
+  check(['fixture-a','fixture-c',idea].every(id => board.cards.find(c => c.thread_id === id).color === 12), 'A draft menu applies color to the mixed group.');
+  await page.keyboard.press('Escape');
+  await drag(idea, f.locator('[data-column="not_started"] .column-content'));
+  await f.waitForFunction(ids => ids.every(id => document.querySelector(`[data-column="not_started"] [data-thread="${id}"]`)), ['fixture-a','fixture-c',idea]);
+  board = await tool('read_board');
+  check(board.cards.find(c => c.thread_id === idea).idea.text === 'Keep the draft text.', 'Dragging the draft keeps its text.');
+  check(board.cards.filter(c => c.column_id === 'not_started').map(c => c.thread_id).join(',') === ['fixture-a','fixture-c',idea].join(','), 'Dragging the draft moves all selected cards in order.');
+  check((await selected()).length === 3, 'The mixed group stays selected after movement.');
+  await page.request.post('http://127.0.0.1:43186/control', {data:{fail_next:true}});
+  await drag('fixture-a', f.locator('[data-column="completed"] .column-content'));
+  await f.getByRole('alert').waitFor();
+  await f.waitForFunction(ids => ids.every(id => document.querySelector(`[data-column="not_started"] [data-thread="${id}"]`)), ['fixture-a','fixture-c',idea]);
+  check((await selected()).length === 3, 'A failed group move restores saved positions and keeps selection.');
+  await f.getByRole('button', {name:'Dismiss Error',exact:true}).click();
+  await card('fixture-a').locator('.card-result').click();
+  await card('fixture-a').getByRole('button', {name:/Card Options/}).click();
+  check(await f.getByText('Apply color to 3 selected cards.', {exact:true}).count() === 0, 'A single card uses single-card settings.');
+  await f.locator('.swatch[data-color="3"]').click();
+  await f.locator('.swatch[data-color="3"][aria-pressed="true"]').waitFor();
+  board = await tool('read_board');
+  check(board.cards.find(c => c.thread_id === 'fixture-c').color === 12, 'A single-card color change keeps the other cards.');
+  await f.getByRole('dialog').screenshot({path:'.agent-work/group-actions/card-color.png'});
+  return {checks};
+}

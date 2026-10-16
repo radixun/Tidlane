@@ -1,0 +1,32 @@
+#!/bin/sh
+# Find the prepared Python environment. Do not install packages at startup.
+set -eu
+plugin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+python_path=${WEBKANBAN_PYTHON:-}
+if [ -z "$python_path" ]; then
+    runtime_dir=${WEBKANBAN_RUNTIME_DIR:-"$HOME/Library/Application Support/WebKanban/runtime"}
+    for candidate in "$plugin_dir/.venv/bin/python" "$plugin_dir/../../.venv/bin/python" "$runtime_dir/bin/python"; do
+        if [ -x "$candidate" ]; then
+            python_path=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$python_path" ] || [ ! -x "$python_path" ]; then
+    printf '%s\n' 'Cannot find the Python environment. Follow Local Setup in README or set WEBKANBAN_PYTHON to its Python executable.' >&2
+    exit 1
+fi
+if ! "$python_path" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+    printf '%s\n' 'Use Python 3.11 or later.' >&2
+    exit 1
+fi
+node_path=${CODEX_MCP_NODE_PATH:-}
+if [ -z "$node_path" ]; then
+    for candidate in /Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node /Applications/Codex.app/Contents/Resources/cua_node/bin/node; do
+        if [ -x "$candidate" ]; then node_path=$candidate; break; fi
+    done
+fi
+if [ -S "${CODEX_APP_TOOLS_PIPE_PATH:-}" ] && [ -x "$node_path" ] && [ -f "$plugin_dir/native-bridge.cjs" ]; then
+    exec "$node_path" "$plugin_dir/native-bridge.cjs" "$python_path"
+fi
+exec "$python_path" -B "$plugin_dir/server.py"

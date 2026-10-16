@@ -1,0 +1,20 @@
+{
+  "name": "webkanban",
+  "version": "1.0.0",
+  "description": "A local Kanban board for Codex chats.",
+  "author": {
+    "name": "radixun"
+  },
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Tidlane",
+    "shortDescription": "A local Codex chat board",
+    "longDescription": "Organize selected chats in columns. Read run and goal state. Summaries update automatically with your selected Codex model.",
+    "developerName": "radixun",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": "Open the Tidlane board."
+  }
+}
