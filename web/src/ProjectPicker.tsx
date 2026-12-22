@@ -1,4 +1,6 @@
+import { Mark } from './Marks';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ProjectMark } from './ProjectMark';
 import { createPortal } from 'react-dom';
 import type { ProjectChoice } from './types';
 
@@ -70,7 +72,7 @@ export function ProjectPicker({ label, value, projects, disabled, onChange }: {
       }
     }}><span>{options[selected].name}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="m2 4 4 4 4-4" /></svg></button>
     {open && createPortal(<div ref={popup} id={id} className="project-picker-popup" role="listbox" aria-label={label} style={position} onClick={event => event.stopPropagation()} onPointerDown={event => { if (event.target instanceof Element && event.target.closest('[role="option"]')) event.preventDefault(); }}>
-      {options.map((option,index) => <div key={option.id} id={`${id}-${index}`} data-index={index} role="option" aria-selected={index === selected} className={`project-picker-option ${index === active ? 'is-active' : ''}`} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>{option.name}</div>)}
+      {options.map((option,index) => <div key={option.id} id={`${id}-${index}`} data-index={index} role="option" aria-selected={index === selected} className={`project-picker-option ${index === active ? 'is-active' : ''}`} onPointerMove={() => setActive(index)} onClick={() => choose(index)}>{option.id && <ProjectMark appearance={projects.find(p => p.id === option.id)?.appearance} />}<span>{option.name}</span>{index === selected && <Mark name="Check" />}</div>)}
     </div>, document.body)}
   </>;
 }

@@ -5,10 +5,13 @@ A minimal Kanban board for managing several Codex chats, from idea to result.
 Save ideas as cards. Arrange chats in columns. Read a short result without
 opening each chat. Use separate boards for daily work and GitHub contributions.
 
-**Version 1.0.0.**
+**Version 1.1.0.**
 The supported target is the Codex desktop app on macOS.
 
 ![Daily work with idea cards and chat results](docs/media/daily-work.png)
+
+Look for **Running**, **Input needed**, and **New** to see which chats need
+attention. Column names and card counts stay in view when you scroll.
 
 ## Chat context and summaries
 
@@ -25,10 +28,10 @@ No separate API key is required. Summary generation reads chat content in an
 isolated session; it does not add messages to the source chat. Generated text
 can be incorrect. Open the source chat when details matter.
 
-![Chat purpose, latest result, and summary model](docs/media/chat-context.png)
+![Chat purpose and latest result](docs/media/chat-context.png)
 
 Use **Update Summaries** to refresh open cards. This action excludes the Closed
-column. Use the check icon on a card to refresh that card alone.
+column. Use the document icon with a check mark on a card to refresh that card alone.
 
 ## From idea to work
 
@@ -41,10 +44,15 @@ The board stays open when work starts. Moving an existing chat card does not
 send its original task again. If a reply is lost, use **Check Start** or
 **Check Send** to check the saved receipt before another attempt.
 
+The editor shows the selected chat and its model settings. If a chat is
+active, use **Queue Message** to add the next request.
+
+![A follow-up message for an active chat](docs/media/editor.png)
+
 Select several ideas with a mouse rectangle. Drag them into **In Progress**
 to start one chat for each idea.
 
-Use the pencil to edit an idea. Press Enter to save; press Shift+Enter for a
+Use the pencil to edit an idea. Press Enter to save. Press Shift+Enter for a
 new line. You can attach files or paste an image. Select an image to view it.
 
 ## Separate boards
@@ -79,7 +87,7 @@ set the columns for new draft cards, started work, and completed work.
 A custom column can receive completed work for review. To start an idea as a
 chat, drag it into the standard **In Progress** column.
 
-![Custom column names and destinations](docs/media/custom-columns.png)
+![Column name, icon, and color](docs/media/custom-columns.png)
 
 ## Install on macOS
 

@@ -7,6 +7,11 @@ Codex is an OpenAI product. Tidlane is an independent project.
 Native icon data is read from the installed app at runtime.
 The source package does not include the Codex app archive.
 
+## Lucide 0.577.0
+
+The interface and the fallback icon catalog use icons from Lucide.
+See the [ISC and MIT licenses](plugin/webkanban/LUCIDE-LICENSE).
+
 ## @modelcontextprotocol/client 2.3.1
 
 License: Apache-2.0.

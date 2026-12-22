@@ -81,7 +81,7 @@ async page => {
     check((await stored()).attachments.length === 1 && await card().getByRole('button',{name:'Remove attachment: screen.png',exact:true}).count() === 0, 'Enter saves a pasted image and closes its edit controls.');
     await page.screenshot({path:'.agent-work/card-drag-edit/light.png',animations:'disabled'});
     await page.getByRole('button',{name:'Light / Dark',exact:true}).click();
-    await frame.waitForFunction(() => getComputedStyle(document.querySelector('.column-content')).backgroundColor === 'rgb(32, 35, 40)');
+    await frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.querySelector('.app-shell')).backgroundColor === 'rgb(27, 29, 33)');
     await page.screenshot({path:'.agent-work/card-drag-edit/dark.png',animations:'disabled'});
     await page.getByRole('button',{name:'Light / Dark',exact:true}).click();
     await edit().click();

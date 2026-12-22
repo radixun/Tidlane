@@ -1,8 +1,9 @@
+import { Mark } from './Marks';
 import { ProjectMark } from './ProjectMark';
 import type { Column, ColumnAppearance } from './types';
 
 export function ColumnMark({ column, appearance = column.appearance }: { column: Column; appearance?: ColumnAppearance | null }) {
-  if (!appearance) return <span className={`column-marker marker-${column.kind || 'custom'}`} aria-hidden="true" />;
+  if (!appearance) return <span className={`stage stage-${column.kind || 'custom'}`} aria-hidden="true"><Mark name={column.kind === 'completed' ? 'CircleCheck' : column.kind === 'closed' ? 'Archive' : column.kind === 'in_progress' ? 'CircleDot' : 'CircleDashed'} /></span>;
   if (appearance.type !== 'git') return <ProjectMark appearance={{ color: appearance.color || null, marker: appearance.type === 'emoji' ? { kind: 'emoji', emoji: appearance.value } : { kind: 'icon', icon: appearance.value }, svg: appearance.svg }} />;
   const state = appearance.value || 'open';
   const merged = state.includes('merged');

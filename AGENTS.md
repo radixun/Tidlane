@@ -2,6 +2,8 @@
 
 Use Python for the server and data storage. Use React and TypeScript for the
 MCP App interface and native command bridge. Use SQLite for local data.
+This combination keeps the MCP App SDK, the native bridge, and the local
+database compatible with the installed plugin.
 
 Use desktop interfaces. Run macOS application tests on macOS. Use temporary
 data for tests. Keep test files and review output in `.agent-work/`.

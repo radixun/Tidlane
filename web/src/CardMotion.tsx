@@ -98,7 +98,9 @@ export class CardMotion extends Component<Props, Record<string, never>, Snapshot
         if (sameControl && (destination instanceof HTMLTextAreaElement || destination instanceof HTMLInputElement) && focus.start != null && focus.end != null) destination.setSelectionRange(focus.start, focus.end);
       }
     }
-    if (this.media?.matches || document.hidden || typeof root.animate !== 'function' || root.scrollLeft !== snapshot.left || root.scrollTop !== snapshot.top || Math.abs(viewport.width - snapshot.viewport.width) > 1 || Math.abs(viewport.height - snapshot.viewport.height) > 1) {
+    // The editor can change height when a draft becomes a chat.
+    // Keep the transition if the board origin and column widths stay fixed.
+    if (this.media?.matches || document.hidden || typeof root.animate !== 'function' || root.scrollLeft !== snapshot.left || root.scrollTop !== snapshot.top || Math.abs(viewport.width - snapshot.viewport.width) > 1 || Math.abs(viewport.top - snapshot.viewport.top) > 1 || Math.abs(viewport.left - snapshot.viewport.left) > 1) {
       this.drop = null;
       return;
     }

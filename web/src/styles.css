@@ -268,9 +268,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .composer-input textarea:disabled { opacity: .65; }
 .work-composer > .subtle { margin-top: 6px; }
 
-/* Keep the board visible beside the floating input. */
 .app-shell { position: relative; }
-.column-content { padding-bottom: calc(var(--composer-height, 150px) + 32px); }
 .brand-name { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.4px; }
 .board-title > svg { width: 22px; height: 22px; color: var(--accent); }
 .brand-divider { color: var(--muted); opacity: .45; margin: 0 2px; }

@@ -27,6 +27,11 @@ async page => {
   await frame.waitForFunction(() => document.querySelector('.board').scrollTop > document.querySelector('.board').clientHeight * 3);
   await frame.waitForTimeout(250);
   check(await frame.locator('.board').evaluate(element => element.scrollTop > element.clientHeight * 3), 'The board scrolls far below its first screen.');
+  check(await frame.locator('.board').evaluate(board => {
+    const headers = [...board.querySelectorAll('.column-header')];
+    return headers.length > 1 && headers.every(header =>
+      Math.abs(header.getBoundingClientRect().top - board.getBoundingClientRect().top) <= 1);
+  }), 'Column headings stay at the top after a long scroll.');
   const dragAcross = async (id, destination) => {
     await card(id).scrollIntoViewIfNeeded();
     const source = await card(id).locator('.idea-text,.card-result').boundingBox();

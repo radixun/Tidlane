@@ -85,7 +85,7 @@ async page => {
  await f.waitForFunction(()=>document.documentElement.dataset.theme==='light');
  await settled();
  await page.screenshot({animations:'disabled',path:'.agent-work/transitions/cards-light.png'});
- check(await card('fixture-b').locator('.card-result').textContent().then(s=>s.endsWith('Полный результат доступен для проверки.')),'Long summary retains its last sentence');
+ check(await card('fixture-b').locator('.card-result').textContent().then(s=>s.endsWith('The full result is ready for review.')),'Long summary retains its last sentence');
  check(await f.locator('.chat-card').evaluateAll(elements=>elements.every(el=>!el.style.zIndex&&getComputedStyle(el).transform==='none')),'Finished animations release transforms and layers');
  check(errors.length===0,'No browser errors');
  return {checks, automatic, manual, errors};
@@ -121,11 +121,13 @@ async page => {
  await f.getByRole('textbox',{name:'Message',exact:true}).fill('Keep the latest input focus.');await settled();
  check(await f.getByRole('textbox',{name:'Message',exact:true}).evaluate(el=>el===document.activeElement),'Animation completion does not take focus from the input');
  // Cancel in flight when the user scrolls.
- await page.setViewportSize({width:1440,height:650});
+ await page.setViewportSize({width:1440,height:800});
  await f.waitForFunction(()=>{const board=document.querySelector('.board');return board.scrollHeight>board.clientHeight;});
  await f.evaluate(()=>{document.querySelector('.board').scrollTop=0;window.motion.calls=[];});
+ await f.locator('.board').hover({position:{x:8,y:100}});
  await control({id:'fixture-g',status:'completed'});await waitMove('fixture-g','completed');
- await f.locator('.board').hover({position:{x:8,y:100}});await page.mouse.wheel(0,80);
+ check(await f.evaluate(()=>document.getAnimations().some(a=>a.effect?.target?.dataset.thread==='fixture-g')),'The card is moving before the scroll.');
+ await page.mouse.wheel(0,80);
  await f.waitForTimeout(80);await settled();
  check(await f.locator('.board').evaluate(el=>el.scrollTop>0),'Desktop board scrolls during the test');
  check((await calls()).filter(c=>c.id==='fixture-g').some(c=>c.end==='cancelled'),'Scrolling cancels the current flight');

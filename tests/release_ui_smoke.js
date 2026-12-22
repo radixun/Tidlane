@@ -10,6 +10,12 @@ async page => {
   const button = name => frame.getByRole('button', {name, exact:true});
   let card = frame.locator('[data-thread="fixture-a"]');
   await card.waitFor();
+  check(await button('Create Card').innerText().then(text => text.trim() === 'Create Card'), 'The editor displays the name of the action.');
+  check(await frame.locator('.work-composer').evaluate(form => {
+    const box = form.getBoundingClientRect();
+    const board = document.querySelector('.board').getBoundingClientRect();
+    return box.bottom <= innerHeight && board.bottom <= box.top + 1;
+  }), 'The editor stays below the board and inside the window.');
   await button('Card Options: Search Notes').click();
   check(await frame.locator('.swatch').count() === 20, 'Card Settings has 20 colors.');
   check(await button('Save Settings').count() === 0, 'Card colors save without a separate Save control.');

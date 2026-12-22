@@ -1,6 +1,17 @@
-# Tidlane 1.0
+# Tidlane 1.1.0
 
-Version: `1.0.0`.
+- Keep column names and card counts in view when you scroll.
+- See which chats are running, need input, or have a new result.
+- Focus a chat title to read its purpose. Press Escape to close the tip.
+- See the project, chat, and available action in the editor.
+- Use the new color controls and icons in light and dark modes.
+- Use the included icons when Codex does not supply a project or column icon.
+- Keep the system setting for reduced motion.
+
+This update keeps your boards, saved cards, and source chats.
+See the [update instructions](SETUP.md#update).
+
+# Tidlane 1.0.0
 
 Tidlane puts selected Codex chats and saved ideas on a local Kanban board.
 Use it to follow several tasks without opening each chat to find its latest result.

@@ -1,8 +1,35 @@
 # Release Checks
 
-Version: `1.0.0`. Date: 2026-10-16. Target: macOS desktop.
+## Tidlane 1.1.0
 
-## Passed
+The following checks passed on macOS.
+
+| Check | Result |
+| --- | --- |
+| Python unit tests | 251 passed |
+| Card context rendering | 13 passed |
+| TypeScript and production build | Passed |
+| Desktop interface, attachments, and colors | 15 passed |
+| Board isolation and message recovery | 18 passed |
+| Card creation after lost replies | 10 passed |
+| Draft editing and one-time start | 21 passed |
+| Card content, draft conversion, and reduced motion | 23 passed |
+| Long scroll, column headings, and drops | 11 passed |
+| Group actions | 20 passed |
+| Card movement, focus, and overlapping updates | 43 passed |
+| MCP board, draft, column, and attachment checks | Passed |
+| Installed plugin files | All 21 files match the source |
+| Codex plugin loader, tools, icons, and interface resource | Passed |
+
+The 161 desktop checks used temporary boards and simulated Codex replies.
+A new process from the Codex desktop app loaded the installed plugin.
+These checks did not start a live chat, send a message, or run a model.
+
+## Tidlane 1.0.0
+
+The following records apply only to the macOS release of 2026-10-16.
+
+### Passed
 
 | Check | Result |
 | --- | --- |
@@ -26,7 +53,7 @@ Version: `1.0.0`. Date: 2026-10-16. Target: macOS desktop.
 | Owner review of all six screenshots | Approved |
 | npm dependency audit | No known vulnerabilities reported |
 
-## Test scope
+### Test scope
 
 The 131 desktop checks use the built interface with temporary storage and
 simulated Codex replies. They check interface behavior. Native checks below
@@ -37,7 +64,7 @@ and the normal app cache. Installed plugin files matched the public source.
 A live summary check used fictional text and the signed-in Codex account.
 The selected model, reasoning level, Fast setting, and text limits passed.
 
-## Native checks
+### Native checks
 
 The installed app retained saved boards and cards after restart. An idea drop
 started one chat and kept the board open without an ownership warning. The
@@ -52,7 +79,7 @@ owner confirmed image preview, attachment sending, and the installed symbol.
 Version 1.0.0 uses the accepted release candidate code. Only the version fields,
 built version label, and release documents changed after native acceptance.
 
-## Media and public files
+### Media and public files
 
 All six screenshots use fictional data. The Daily Work board has 14 cards;
 the GitHub board has 10. Neither board has an empty column. Group movement,

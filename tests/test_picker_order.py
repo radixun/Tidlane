@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugin/webkanban'))
-from kanban.icons import NativeIcons, safe_svg
+from kanban.icons import NAMES, NativeIcons, safe_svg
 from kanban.service import Service
 from kanban.store import Store
 
@@ -43,6 +43,17 @@ class ColumnOrderTests(unittest.TestCase):
 
 
 class NativeIconTests(unittest.TestCase):
+    def test_missing_app_uses_the_local_icon_catalog(self):
+        with tempfile.TemporaryDirectory() as directory:
+            icons = NativeIcons(Path(directory) / 'missing.asar')
+            for name in [*NAMES, 'book', 'plane']:
+                with self.subTest(name=name):
+                    svg = icons.get(name)
+                    self.assertTrue(svg and svg.startswith('<svg '))
+                    self.assertIn('currentColor', svg)
+                    self.assertNotRegex(svg, r'(?i)<(?:script|image|foreignObject)|href=|on\w+=|url\(')
+            self.assertIsNone(icons.get('unknown'))
+
     def test_function_marker_uses_installed_braces_asset_and_cache_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'app.asar'

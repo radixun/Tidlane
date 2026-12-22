@@ -43,6 +43,10 @@ def safe_svg(body):
     return ET.tostring(root, encoding='unicode')
 
 
+# Use the packaged Lucide icons only for missing project and column markers.
+FALLBACK_ICONS = json.loads(Path(__file__).with_name('fallback-icons.json').read_text(encoding='utf-8'))
+
+
 class NativeIcons:
     def __init__(self, path=None):
         paths = [Path('/Applications/ChatGPT.app/Contents/Resources/app.asar'),
@@ -61,7 +65,7 @@ class NativeIcons:
                 self.icons = self.load()
         except (OSError, ValueError, KeyError, struct.error):
             self.icons = {}
-        return self.icons.get(name)
+        return self.icons.get(name) or FALLBACK_ICONS.get(name)
 
     def load(self):
         icons = {}
